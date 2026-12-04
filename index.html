@@ -10,21 +10,23 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root{
-    --ink:#10160F; --panel:#1B2418; --panel-2:#222D1D; --line:#2E3B26;
-    --text:#E7EEEA; --muted:#8C9686;
-    --go:#4F9A6B; --go-dim:#25332B;
-    --caution:#E0B33C; --caution-dim:#332B1C;
-    --nogo:#C15B4E; --nogo-dim:#331F1C;
-    --info:#5B8AA6;
-    --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
+    /* Field notebook style: tan paper, dark ink, serif headings */
+    --ink:#EFE6D2; --panel:#F8F2E3; --panel-2:#EDE3CA; --line:#BFAE86;
+    --text:#2B2A1E; --muted:#6B6548;
+    --go:#3E6B3A; --go-dim:#DCE5C8;
+    --caution:#8A5A00; --caution-dim:#F2E0B0;
+    --nogo:#9C3B2B; --nogo-dim:#F0D5CD;
+    --info:#3F6680;
+    --mono:'IBM Plex Sans',sans-serif; --sans:'IBM Plex Sans',sans-serif;
+    --serif:Georgia,'Times New Roman',serif;
   }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;}
   .wrap{max-width:1280px;margin:0 auto;padding:14px 14px 40px;}
 
-  .livetag{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;
-    letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);
-    padding:4px 9px;border-radius:3px;margin-bottom:14px;}
+  .livetag{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;
+    color:var(--muted);border:1px solid var(--line);
+    padding:4px 9px;border-radius:2px;margin-bottom:14px;}
   .livetag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--go);}
   .livetag.err::before{background:var(--nogo);}
   .livetag.loading::before{background:var(--caution);}
@@ -32,45 +34,58 @@
   header.top{display:flex;justify-content:space-between;align-items:flex-start;
     border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
   .loc b{color:var(--text);font-weight:600;}
-  .loc{font-family:var(--mono);font-size:13px;color:var(--text);}
-  .loc .sub{font-size:11px;color:var(--muted);margin-top:3px;}
-  .stamp{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;}
+  .loc{font-family:var(--serif);font-size:18px;color:var(--text);font-variant-numeric:lining-nums;}
+  .loc .sub{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .stamp{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right;}
+
+  .howto{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;list-style:none;
+    background:var(--panel);border:1px solid var(--line);border-radius:2px;font-size:13.5px;}
+  .howto li b{font-family:var(--serif);font-weight:700;margin-right:6px;}
 
   .banner{display:flex;align-items:center;gap:14px;padding:16px 18px;background:var(--panel);
-    border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:4px;margin-bottom:14px;}
-  .banner .status{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:.02em;}
-  .banner .sub{font-size:13px;color:var(--muted);margin-top:2px;}
-  .conditions{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:14px;
+    border:1px solid var(--line);border-left:6px solid var(--muted);border-radius:2px;margin-bottom:14px;}
+  .banner .status{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:.01em;}
+  .banner .sub{font-size:14px;color:var(--text);margin-top:3px;}
+  .banner .bnote{font-size:12.5px;color:var(--muted);margin-top:6px;}
+  .banner button{margin-top:10px;font-family:var(--sans);font-size:14px;background:var(--text);color:var(--panel);
+    border:0;padding:8px 14px;border-radius:2px;cursor:pointer;}
+  .banner button:hover{opacity:.88;}
+  .conditions{font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:14px;
     display:flex;gap:16px;flex-wrap:wrap;}
   .conditions b{color:var(--text);font-weight:500;}
 
   .inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
   @media(max-width:640px){.inputs{grid-template-columns:repeat(2,1fr);}}
   .inputs label{display:block;}
-  .inputs .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:block;}
-  .quarter-inch{font-size:12.5px;letter-spacing:normal;text-transform:none;}
+  .inputs .lbl{font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:5px;display:block;}
+  .inputs .hint{display:block;font-size:12px;color:var(--muted);margin-top:4px;}
+  .inputs .samplehint{display:none;color:var(--caution);}
+  body.unconfirmed .inputs .samplehint{display:block;}
   .inputs input,.inputs select{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--text);
-    font-family:var(--mono);font-size:13px;padding:7px 8px;border-radius:3px;}
-  .inputs input:focus,.inputs select:focus{outline:1px solid var(--muted);}
+    font-family:var(--mono);font-size:15px;padding:8px 9px;border-radius:2px;}
+  .inputs input:focus,.inputs select:focus{outline:2px solid var(--text);outline-offset:1px;}
 
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:16px;}
   @media(max-width:640px){.tiles{grid-template-columns:repeat(2,1fr);}}
-  .tile{background:var(--panel);border:0;border-radius:2px;padding:12px 14px;border-left:3px solid var(--go);}
+  .tile{background:var(--panel);border:0;border-radius:2px;padding:12px 14px;border-left:5px solid var(--go);}
   .tile.caution{border-left-color:var(--caution);}
   .tile.nogo{border-left-color:var(--nogo);}
   .tile.na{border-left-color:var(--line);}
   .tile.info{border-left-color:var(--info);}
-  .tile .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
-  .tile .val{font-family:var(--mono);font-size:21px;font-weight:500;color:var(--text);line-height:1;}
-  .tile .val.na{font-size:15px;color:var(--muted);}
-  .tile .unit-sm{font-size:11px;color:var(--muted);margin-left:2px;}
+  .tile .lbl{font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:5px;}
+  .tile .val{font-family:var(--serif);font-size:26px;font-weight:700;color:var(--text);line-height:1.05;font-variant-numeric:lining-nums;}
+  .tile .val.na{font-size:16px;color:var(--muted);}
+  .tile .unit-sm{font-family:var(--sans);font-size:13px;font-weight:400;color:var(--muted);margin-left:3px;}
+  .tile .why{font-size:12.5px;margin-top:6px;color:var(--go);font-weight:500;}
+  .tile.caution .why{color:var(--caution);}
+  .tile.nogo .why{color:var(--nogo);}
   .tile .bar{position:relative;height:4px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden;}
   .tile .bar i{position:absolute;top:0;bottom:0;left:0;border-radius:2px;background:var(--go);}
   .tile.caution .bar i{background:var(--caution);}
   .tile.nogo .bar i{background:var(--nogo);}
   .tile.info .bar i{background:var(--info);}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;margin-bottom:16px;}
-  .panel h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:500;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:14px;margin-bottom:16px;}
+  .panel h3{font-family:var(--serif);font-size:17px;color:var(--text);margin:0 0 12px;font-weight:700;}
 
   .dayScanPanel{overflow:hidden;}
   .days{display:flex;gap:6px;}
@@ -78,11 +93,18 @@
     cursor:pointer;background:var(--panel-2);transition:border-color .15s;}
   .day:hover{border-color:var(--muted);}
   .day.sel{border-color:var(--text);}
-  .day .d{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px;}
-  .day .dot{width:9px;height:9px;border-radius:50%;margin:0 auto;background:var(--go);}
-  .day.c .dot{background:var(--caution);}
-  .day.n .dot{background:var(--nogo);}
-  .dayhint{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;}
+  .day .d{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-bottom:6px;}
+  .day .dot{width:14px;height:14px;border-radius:50%;margin:0 auto;background:var(--go);}
+  .day.c .dot{background:var(--caution);border-radius:3px;}
+  .day.n .dot{background:var(--nogo);border-radius:2px;transform:rotate(45deg);width:12px;height:12px;}
+  .day.u .dot{background:transparent;border:2px dashed var(--muted);}
+  .dayhint{font-size:12.5px;color:var(--muted);margin-top:10px;text-align:center;}
+  .dayleg{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12.5px;color:var(--muted);}
+  .dayleg span{display:inline-flex;align-items:center;gap:6px;}
+  .dayleg i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--go);}
+  .dayleg i.c{background:var(--caution);border-radius:3px;}
+  .dayleg i.n{background:var(--nogo);border-radius:2px;transform:rotate(45deg);width:10px;height:10px;}
+  .dayleg i.u{background:transparent;border:2px dashed var(--muted);}
   @media(max-width:600px){
     .days{gap:4px;}
     .day{padding:8px 2px;}
@@ -91,36 +113,36 @@
 
   .mapPanel{margin-left:auto;margin-right:auto;}
   .mapinputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
-  .mapinputs .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:block;}
+  .mapinputs .lbl{font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:5px;display:block;}
   .mapinputs select,.mapinputs input{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
-    font-family:var(--mono);font-size:12px;padding:7px 8px;border-radius:3px;box-sizing:border-box;}
-  .fuelnote{font-size:10.5px;color:var(--muted);margin-top:10px;line-height:1.4;}
-  .printhint{font-size:10.5px;color:var(--muted);margin-bottom:10px;}
+    font-family:var(--mono);font-size:14px;padding:8px 9px;border-radius:2px;box-sizing:border-box;}
+  .fuelnote{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45;}
+  .printhint{font-size:12px;color:var(--muted);margin-bottom:10px;}
 
-  #map{height:460px;border-radius:3px;border:1px solid var(--line);background:#0c1112;cursor:crosshair;}
+  #map{height:460px;border-radius:2px;border:1px solid var(--line);background:#d9d2bd;cursor:crosshair;}
   @media(max-width:760px){#map{height:360px;}}
-  .leaflet-control-layers{background:var(--panel-2)!important;color:var(--text)!important;border:1px solid var(--line)!important;}
-  .leaflet-control-layers-toggle{filter:invert(1);}
-  .leaflet-control-attribution{background:rgba(26,34,36,0.8)!important;color:var(--muted)!important;font-size:10px!important;}
+  .leaflet-control-layers{background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--line)!important;}
+  .leaflet-control-attribution{background:rgba(248,242,227,0.85)!important;color:var(--muted)!important;font-size:10px!important;}
   .leaflet-control-attribution a{color:var(--text)!important;}
-  .windline{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:9px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;}
-  .windline b{color:var(--text);font-weight:500;}
+  .windline{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:9px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;}
+  .windline b{color:var(--text);font-weight:600;}
   .map-legend{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;}
-  .map-legend span{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;}
-  .map-legend i{width:10px;height:10px;border-radius:2px;display:inline-block;}
-  .maphint{font-size:11px;color:var(--muted);margin-bottom:8px;}
+  .map-legend span{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:5px;}
+  .map-legend i{width:12px;height:12px;border-radius:2px;display:inline-block;}
+  .zonenote{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45;}
+  .maphint{font-size:12.5px;color:var(--muted);margin-bottom:8px;}
 
-  .warn{background:var(--caution-dim);border:1px solid #4A3B1E;color:#E3C07A;font-size:12px;padding:9px 11px;
-    border-radius:3px;margin-bottom:14px;font-family:var(--sans);}
-  .warn.err{background:var(--nogo-dim);border-color:#4A241E;color:#E39C8F;}
+  .warn{background:var(--caution-dim);border:1px solid var(--line);color:var(--caution);font-size:13px;padding:9px 11px;
+    border-radius:2px;margin-bottom:14px;font-family:var(--sans);}
+  .warn.err{background:var(--nogo-dim);border-color:var(--nogo);color:var(--nogo);}
 
   footer.foot{border-top:1px solid var(--line);padding-top:10px;margin-top:6px;
-    font-family:var(--mono);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+    font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;}
 
   .tablewrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:3px;-webkit-overflow-scrolling:touch;}
   table.hourly{width:100%;min-width:740px;border-collapse:collapse;font-family:var(--mono);font-size:12px;table-layout:auto;}
   table.hourly thead th{position:sticky;top:0;background:var(--panel-2);text-align:right;
-    font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;
+    font-size:12px;color:var(--muted);font-weight:600;
     padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;}
   table.hourly thead th:first-child{text-align:left;position:sticky;left:0;z-index:2;}
   table.hourly td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap;}
@@ -135,7 +157,7 @@
   .weeklywrap{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:3px;-webkit-overflow-scrolling:touch;}
   table.weekly{width:100%;min-width:740px;border-collapse:collapse;font-family:var(--mono);font-size:12px;table-layout:fixed;}
   table.weekly thead th{position:sticky;top:0;background:var(--panel-2);text-align:center;
-    font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;
+    font-size:12px;color:var(--muted);font-weight:600;
     padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;}
   table.weekly thead th:first-child{text-align:left;position:sticky;left:0;z-index:3;background:var(--panel-2);width:190px;}
   table.weekly td{text-align:center;padding:7px 8px;color:var(--text);white-space:nowrap;}
@@ -143,13 +165,13 @@
   table.weekly tbody tr:last-child td{border-bottom:none;}
   .windarrow{display:inline-block;margin-left:4px;line-height:1;}
   table.weekly td.na{color:var(--muted);}
-  .weeklynote{font-size:10.5px;color:var(--muted);margin-top:10px;line-height:1.4;}
+  .weeklynote{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45;}
 
   .panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
   .panelhead h3{margin:0;}
-  .btn-print{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:7px 12px;
-    border-radius:3px;cursor:pointer;}
+  .btn-print{font-family:var(--mono);font-size:13px;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:8px 12px;
+    border-radius:2px;cursor:pointer;}
   .btn-print:hover{border-color:var(--muted);}
 
   .print-only{display:none;}
@@ -158,7 +180,7 @@
   .print-info .row{display:flex;justify-content:space-between;margin-bottom:2px;}
 
   .spotlink{margin-top:18px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
-  .spotlink a{font-family:var(--mono);font-size:12px;color:var(--text);text-decoration:none;
+  .spotlink a{font-family:var(--mono);font-size:13.5px;color:var(--text);text-decoration:none;
     border:1px solid var(--line);padding:8px 14px;border-radius:3px;display:inline-block;}
   .spotlink a:hover{border-color:var(--muted);background:var(--panel-2);}
 
@@ -167,7 +189,7 @@
     body{background:#fff;color:#000;}
     .livetag, header.top, #warnBox, .banner, .inputs, .tiles, footer.foot, .spotlink,
     .btn-print, .dayhint, .maphint, .leaflet-control-container, .fuelnote, .mapinputs, .conditions, .printhint,
-    .tablescrollhint, .weeklyPanel{display:none!important;}
+    .tablescrollhint, .weeklyPanel, .howto, .dayleg, .zonenote{display:none!important;}
 
     body.printing-map .dayScanPanel{display:none!important;}
     body.printing-map .tablePanel{display:none!important;}
@@ -202,10 +224,18 @@
 
   <div id="warnBox"></div>
 
+  <ol class="howto">
+    <li><b>1</b>Tap the map to set your burn site</li>
+    <li><b>2</b>Enter your own fuel and drought numbers</li>
+    <li><b>3</b>Pick a day in the 7-day scan</li>
+  </ol>
+
   <div class="banner" id="bannerBox">
     <div>
       <div class="status" id="bannerStatus" style="color:var(--muted);">Loading forecast…</div>
       <div class="sub" id="bannerSub">Fetching NWS fire weather data for this point.</div>
+      <div class="bnote" id="bannerNote"></div>
+      <button type="button" id="confirmBtn" style="display:none;">These are my numbers</button>
     </div>
   </div>
 
@@ -214,17 +244,31 @@
   <div class="inputs">
     <label><span class="lbl">Canopy type</span>
       <select id="canopy"><option>Open/thinned pine</option><option>Closed/unthinned pine</option></select>
+      <span class="hint">Closed canopy has a lower temperature limit.</span>
     </label>
-    <label><span class="lbl">KBDI</span><input id="kbdi" type="number" value="380" min="0" max="800"></label>
-    <label><span class="lbl">Days since <span class="quarter-inch">¼"</span> rain</span><input id="daysRain" type="number" value="5" min="0" max="60"></label>
-    <label><span class="lbl">Fine fuel moisture (%)</span><input id="ffm" type="number" value="7.5" min="0" max="30" step="0.1"></label>
+    <label><span class="lbl">KBDI (drought score, 0 to 800)</span><input id="kbdi" type="number" value="380" min="0" max="800">
+      <span class="hint samplehint">Sample value. Replace with yours.</span>
+    </label>
+    <label><span class="lbl">Days since <span class="quarter-inch">¼"</span> rain</span><input id="daysRain" type="number" value="5" min="0" max="60">
+      <span class="hint">Only matters when KBDI is 401 to 500.</span>
+      <span class="hint samplehint">Sample value. Replace with yours.</span>
+    </label>
+    <label><span class="lbl">Fine fuel moisture (%)</span><input id="ffm" type="number" value="7.5" min="0" max="30" step="0.1">
+      <span class="hint samplehint">Sample value. Replace with yours.</span>
+    </label>
   </div>
 
   <div class="tiles" id="tiles"></div>
 
   <div class="panel dayScanPanel">
-    <h3>7-day scan</h3>
+    <h3 id="scanTitle">7-day scan</h3>
     <div class="days" id="days"></div>
+    <div class="dayleg">
+      <span><i></i>All within prescription</span>
+      <span><i class="c"></i>Needs approval</span>
+      <span><i class="n"></i>Outside guidelines</span>
+      <span><i class="u"></i>Missing numbers or data</span>
+    </div>
     <div class="dayhint">Tap a day to load its weather and smoke cone.</div>
   </div>
 
@@ -254,8 +298,9 @@
     </div>
     <div class="maphint">Click anywhere on the map to move your burn point.</div>
     <div id="map"></div>
-    <div class="windline"><span>Transport wind: <b id="windTxt">—</b></span><span>Plume toward <b id="plumeTxt">—</b></span></div>
+    <div class="windline"><span>Transport wind (daily low): <b id="windTxt">—</b></span><span>Smoke plume heads toward <b id="plumeTxt">—</b></span></div>
     <div class="map-legend" id="mapLegend"></div>
+    <div class="zonenote">Critical zone: the closest ring, where smoke impact is most likely. Smoke-sensitive zone: the wider ring to check for roads, homes, and other places smoke could cause trouble. Ring sizes are planning estimates.</div>
     <div class="fuelnote">This is a planning estimate based on general fire behavior principles, not the official FDACS Simple Smoke Screening Tool's calculation. Always cross-check with that tool, VSmoke-Web, or a test fire.</div>
   </div>
 
@@ -271,7 +316,7 @@
   <div class="panel tablePanel" style="margin-bottom:16px;">
     <div class="panelhead">
       <h3>Hourly forecast — selected day</h3>
-      <button class="btn-print" id="printTableBtn">🖨 Print 7-day forecast</button>
+      <button class="btn-print" id="printTableBtn">🖨 Print all 7 days</button>
     </div>
     <div class="printhint">For the widest table, choose <b>Landscape</b> in the print dialog's orientation setting.</div>
     <div class="print-info" id="tablePrintInfo"></div>
@@ -333,14 +378,17 @@ function currentRadii(){
 function renderMapLegend(){
   const r = currentRadii();
   document.getElementById('mapLegend').innerHTML =
-    '<span><i style="background:#C15B4E"></i>critical zone \u00b7 '+r.crit.toFixed(1)+'mi</span>'+
-    '<span><i style="background:#C99A3E"></i>smoke-sensitive zone \u00b7 '+r.ssa.toFixed(1)+'mi</span>'+
-    '<span><i style="background:#F2E9D8"></i>forest boundary</span>';
+    '<span><i style="background:#C15B4E"></i>Critical zone \u00b7 '+r.crit.toFixed(1)+' mi</span>'+
+    '<span><i style="background:#C99A3E"></i>Smoke-sensitive zone \u00b7 '+r.ssa.toFixed(1)+' mi</span>'+
+    '<span><i style="background:#F2E9D8;border:1px solid #6B6548"></i>Forest boundary</span>';
 }
 const WINDOW_START = 9, WINDOW_END = 18;
 let currentLat = 29.2897, currentLng = -82.5356;
 let dayData = [];
 let selectedDay = 0;
+// The go/no-go call stays "unconfirmed" until the user confirms their own canopy, KBDI,
+// days-since-rain and fine-fuel-moisture values (the page loads with sample values).
+let inputsConfirmed = false;
 let currentOffice = null;
 let hourlyData = {};
 
@@ -377,7 +425,7 @@ function bearingToArrow(deg){
 // Weekly summary cell color — mirrors the app's existing go/caution/nogo prescription
 // colors (not a magnitude gradient), so a row is only colored when it reuses a real
 // threshold function from computeStatuses(); everything else stays neutral.
-const HEAT_COLORS = {go:'#4F9A6B', caution:'#E0B33C', nogo:'#C15B4E'};
+const HEAT_COLORS = {go:'#4F8A4A', caution:'#D9A21B', nogo:'#B5483A'};
 function hexToRgb(hex){
   const h = hex.replace('#','');
   return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
@@ -476,12 +524,15 @@ function fmtHour(h){
   let h12 = h%12; if(h12===0) h12=12;
   return h12+period;
 }
-const C2F = c => c*9/5+32;
-const KMH2MPH = k => k/1.60934;
-const KMH2KT = k => k/1.852;
-const M2FT = m => m*3.28084;
-const MM2IN = mm => mm/25.4;
-const M2MI = m => m/1609.34;
+// Missing readings stay null. Converting them to NaN would slip past the limit checks.
+const num = f => v => (v==null || !Number.isFinite(Number(v))) ? null : f(Number(v));
+const C2F = num(c => c*9/5+32);
+const KMH2MPH = num(k => k/1.60934);
+const KMH2KT = num(k => k/1.852);
+const M2FT = num(m => m*3.28084);
+const MM2IN = num(mm => mm/25.4);
+const M2MI = num(m => m/1609.34);
+const isMissing = v => v==null || v==='' || Number.isNaN(v);
 
 const COVERAGE_LABELS = {
   slight_chance:'Slight Chc', chance:'Chance', likely:'Likely', definite:'Def',
@@ -556,32 +607,63 @@ function sumAccumByDay(layer, tz){
   return byDay;
 }
 
-function statusSurfaceWind(v){ if(v==null) return null; return v>20?'nogo':v>=15?'caution':'go'; }
-function statusTransportWind(v){ if(v==null) return null; return v<7?'nogo':v<9?'caution':'go'; }
-function statusMixingHeight(v){ if(v==null) return null; return v<1700?'nogo':'go'; }
-function statusDispersion(v){ if(v==null) return null; return v<20?'nogo':v<25?'caution':'go'; }
-function statusTemp(v, canopy){ if(v==null) return null; const max = canopy==='Closed/unthinned pine'?90:95; return v>max?'nogo':'go'; }
-function statusRH(v){ if(v==null) return null; return v<20?'nogo':v<=30?'caution':'go'; }
-function statusFFM(v){ if(v==null||v==='') return null; return v<6?'nogo':'go'; }
+function statusSurfaceWind(v){ if(isMissing(v)) return null; return v>20?'nogo':v>=15?'caution':'go'; }
+function statusTransportWind(v){ if(isMissing(v)) return null; return v<7?'nogo':v<9?'caution':'go'; }
+function statusMixingHeight(v){ if(isMissing(v)) return null; return v<1700?'nogo':'go'; }
+function statusDispersion(v){ if(isMissing(v)) return null; return v<20?'nogo':v<25?'caution':'go'; }
+function statusTemp(v, canopy){ if(isMissing(v)) return null; const max = canopy==='Closed/unthinned pine'?90:95; return v>max?'nogo':'go'; }
+function statusRH(v){ if(isMissing(v)) return null; return v<20?'nogo':v<=30?'caution':'go'; }
+function statusFFM(v){ if(isMissing(v)) return null; return v<6?'nogo':'go'; }
 // KBDI 401-500: the guideline states a rainfall-recency condition for this band ("10 days
 // maximum since adequate rainfall") but never labels it "District/Center Manager can
 // approve" the way it explicitly does for 501-600 and every other manager-approval tier.
 // Meeting that condition is this band's version of No Restriction, not an approval case;
 // failing it (no stated fallback) is Outside Guidelines.
-function statusKBDI(v, daysRain){ if(v==null||v==='') return null; if(v<=400) return 'go'; if(v<=500) return daysRain<=10?'go':'nogo'; if(v<=600) return 'caution'; return 'nogo'; }
-function statusLVORI(v){ if(v==null) return null; return v<7?'go':'caution'; }
+function statusKBDI(v, daysRain){ if(isMissing(v)) return null; if(v<=400) return 'go'; if(v<=500) return isMissing(daysRain)?null:(daysRain<=10?'go':'nogo'); if(v<=600) return 'caution'; return 'nogo'; }
+function statusLVORI(v){ if(isMissing(v)) return null; return v<7?'go':'caution'; }
 
-function overallCall(statuses){
+// Plain-language names (with today's value) for the banner, so it can say WHICH parameters
+// are out of range instead of just how many.
+function paramValueText(day){
+  const kbdi = parseFloat(document.getElementById('kbdi').value);
+  const ffm = parseFloat(document.getElementById('ffm').value);
+  const windPrimary = day.wind20 != null ? day.wind20 : day.wind;
+  const r = (v,u)=> (v==null||isNaN(v)) ? '' : ' '+(Math.round(v*10)/10)+u;
+  return {
+    wind: 'wind'+r(windPrimary,' mph'),
+    tw: 'transport wind'+r(day.tw,' mph'),
+    mh: 'mixing height'+r(day.mh,' ft'),
+    di: 'dispersion index'+r(day.di,''),
+    temp: 'temperature'+r(day.temp,'°F'),
+    rh: 'humidity'+r(day.rh,'%'),
+    ffm: 'fine fuel moisture'+r(ffm,'%'),
+    kbdi: 'KBDI'+r(kbdi,''),
+    lvori: 'LVORI'+r(day.lvori,''),
+  };
+}
+function namesWithStatus(statuses, names, which){
+  return Object.keys(statuses).filter(k=>statuses[k]===which).map(k=>names&&names[k]?names[k]:k).join(', ');
+}
+
+const PARAM_LABELS = {wind:'surface wind', tw:'transport wind', mh:'mixing height', di:'dispersion index', temp:'temperature', rh:'humidity', ffm:'fine fuel moisture', kbdi:'KBDI or days since rain', lvori:'LVORI'};
+
+function overallCall(statuses, names){
   const vals = Object.values(statuses).filter(s=>s!==null);
   const nogoCount = vals.filter(s=>s==='nogo').length;
   const cautionCount = vals.filter(s=>s==='caution').length;
-  if(nogoCount>2) return {cls:'nogo', text:'NO-GO', sub:nogoCount+' parameters outside guidelines exceeds the 2-parameter maximum. Regional Deputy Chief approval required.'};
-  if(nogoCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:nogoCount+' parameter(s) outside guidelines (within the 2-parameter max) plus '+cautionCount+' needing approval. District/Center Manager approval required.'};
-  if(cautionCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:cautionCount+' parameter(s) in the Manager Approval range. District/Center Manager approval required.'};
-  return {cls:'go', text:'GO', sub:'All available parameters within prescription.'};
+  const nogoList = namesWithStatus(statuses, names, 'nogo');
+  const cautionList = namesWithStatus(statuses, names, 'caution');
+  // LVORI is a night-burn check; it is flagged when absent but does not block a daytime call.
+  const missing = Object.keys(statuses).filter(k=>statuses[k]===null && k!=='lvori').map(k=>PARAM_LABELS[k]||k);
+  if(missing.length && nogoCount<=2) return {cls:'na', text:'INCOMPLETE', sub:'No go or no-go call. Missing: '+missing.join(', ')+'.'+(nogoCount?' Already outside guidelines: '+nogoList+'.':'')+(cautionCount?' Needs approval: '+cautionList+'.':'')};
+  const noLvori = statuses.lvori===null ? ' LVORI was not checked.' : '';
+  if(nogoCount>2) return {cls:'nogo', text:'NO-GO', sub:nogoCount+' parameters outside guidelines ('+nogoList+'). That exceeds the 2-parameter maximum. Regional Deputy Chief approval required.'+(missing.length?' Some data is also missing: '+missing.join(', ')+'.':'')+noLvori};
+  if(nogoCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:nogoCount+' parameter(s) outside guidelines ('+nogoList+'), within the 2-parameter max'+(cautionCount?', plus '+cautionCount+' needing approval ('+cautionList+')':'')+'. District/Center Manager approval required.'+noLvori};
+  if(cautionCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:cautionCount+' parameter(s) in the Manager Approval range ('+cautionList+'). District/Center Manager approval required.'+noLvori};
+  return {cls:'go', text:'GO', sub:'All checked parameters within prescription.'+noLvori};
 }
 
-async function fetchWeather(lat, lng){
+async function fetchWeather(lat, lng, isCurrent = ()=>true){
   setLive('loading','Fetching NWS point metadata…');
   document.getElementById('warnBox').innerHTML='';
   const headers = {'User-Agent':'(prescribed-burn-planner, contact: user)'};
@@ -592,9 +674,9 @@ async function fetchWeather(lat, lng){
   const tz = props.timeZone;
   const office = props.gridId;
   const relLoc = props.relativeLocation && props.relativeLocation.properties;
-  document.getElementById('locOffice').textContent = 'Office '+office+(relLoc?(' · near '+relLoc.city+', '+relLoc.state):'');
+  if(isCurrent()) document.getElementById('locOffice').textContent = 'Office '+office+(relLoc?(' · near '+relLoc.city+', '+relLoc.state):'');
 
-  setLive('loading','Fetching fire weather grid…');
+  if(isCurrent()) setLive('loading','Fetching fire weather grid…');
   const gridRes = await fetch(props.forecastGridData, {headers});
   if(!gridRes.ok) throw new Error('NWS gridpoint fetch failed ('+gridRes.status+').');
   const gridJson = await gridRes.json();
@@ -686,7 +768,7 @@ async function fetchWeather(lat, lng){
     const tU = tempL ? C2F(tempMax[dateKey]) : null;
     const rU = rhL ? rhMin[dateKey] : null;
     const lU = lvoriL ? lvoriMax[dateKey] : null;
-    const dirU = twDirSample[dateKey] != null ? twDirSample[dateKey] : 0;
+    const dirU = twDirSample[dateKey] != null ? twDirSample[dateKey] : null;
     const windDirU = windDirSample[dateKey] != null ? windDirSample[dateKey] : null;
     const skyU = skyCoverL ? skyMax[dateKey] : null;
     const popU = popL ? popMax[dateKey] : null;
@@ -744,7 +826,7 @@ async function fetchWeather(lat, lng){
     })() : {},
   };
 
-  return {days:result, warnings, office, relLoc, tz, hourly};
+  return {days:result, warnings, office, relLoc, tz, hourly, updateTime: g.updateTime};
 }
 
 function setLive(state, msg){
@@ -772,6 +854,28 @@ function computeStatuses(day){
   };
 }
 
+// One short line per tile: the result in words (so color is never the only cue) plus the
+// limit it was checked against. Limits mirror the statusXxx() functions above.
+function tileReason(k, st){
+  if(st==null || st==='info') return '';
+  const canopy = document.getElementById('canopy').value;
+  const tempMax = canopy==='Closed/unthinned pine'?90:95;
+  const rules = {
+    wind: 'Needs under 15 mph (over 20 is out).',
+    tw: 'Needs 9 mph or more (under 7 is out).',
+    mh: 'Needs 1,700 ft or more.',
+    di: 'Needs 25 or more (under 20 is out).',
+    temp: 'Needs '+tempMax+'°F or less for this canopy.',
+    rh: 'Needs over 30% (under 20 is out).',
+    ffm: 'Needs 6% or more.',
+    kbdi: 'Up to 400 is OK. 401 to 500 needs 10 or fewer days since rain. 501 to 600 needs approval. Over 600 is out.',
+    lvori: 'Needs under 7.',
+  };
+  const tag = st==='go'?'OK.':st==='caution'?'Needs approval.':'Outside guidelines.';
+  const sample = (!inputsConfirmed && (k==='kbdi'||k==='ffm')) ? ' Using a sample value.' : '';
+  return tag+' '+(rules[k]||'')+sample;
+}
+
 function renderTiles(day, statuses){
   const ffm = parseFloat(document.getElementById('ffm').value);
   const kbdi = parseFloat(document.getElementById('kbdi').value);
@@ -780,22 +884,22 @@ function renderTiles(day, statuses){
   const windPrimaryDir = day.wind20 != null ? day.wind20Dir : day.windDir;
   const windDirTxt = windPrimaryDir!=null ? ' '+bearingToCompass(windPrimaryDir) : '';
   const defs = [
-    {k:'wind', l:day.wind20!=null?'Wind (20ft)':'Wind (surface)', v:windPrimary, u:'mph'+windDirTxt, max:25, st:statuses.wind},
-    {k:'tw', l:'Transport wind', v:day.tw, u:'mph'+twDirTxt, max:15, st:statuses.tw},
+    {k:'wind', l:(day.wind20!=null?'Wind at 20 ft':'Surface wind')+' (daily high), from', v:windPrimary, u:'mph'+windDirTxt, max:25, st:statuses.wind},
+    {k:'tw', l:'Transport wind (daily low), from', v:day.tw, u:'mph'+twDirTxt, max:15, st:statuses.tw},
     {k:'mh', l:'Mixing height', v:day.mh, u:'ft', max:3000, st:statuses.mh},
-    {k:'di', l:'Dispersion index', v:day.di, u:'', max:50, st:statuses.di},
+    {k:'di', l:'Dispersion index (smoke spread)', v:day.di, u:'', max:50, st:statuses.di},
     {k:'temp', l:'Temperature', v:day.temp, u:'\u00b0F', max:100, st:statuses.temp},
-    {k:'rh', l:'Rel. humidity', v:day.rh, u:'%', max:60, st:statuses.rh},
+    {k:'rh', l:'Relative humidity (daily low)', v:day.rh, u:'%', max:60, st:statuses.rh},
     {k:'ffm', l:'Fine fuel moisture', v:ffm, u:'%', max:20, st:statuses.ffm},
-    {k:'kbdi', l:'KBDI', v:kbdi, u:'', max:600, st:statuses.kbdi},
-    {k:'lvori', l:'LVORI', v:day.lvori, u:'', max:10, st:statuses.lvori},
+    {k:'kbdi', l:'KBDI (drought score)', v:kbdi, u:'', max:600, st:statuses.kbdi},
+    {k:'lvori', l:'LVORI (low-visibility risk)', v:day.lvori, u:'', max:10, st:statuses.lvori},
     {k:'sky', l:'Cloud cover', v:day.sky, u:'%', max:100, st:'info'},
     {k:'pop', l:'Chance precip', v:day.pop, u:'%', max:100, st:'info'},
     {k:'qpf', l:'Precip amount', v:day.qpf, u:'in', max:2, st:'info'},
   ];
   document.getElementById('tiles').innerHTML = defs.map(t=>{
     if(t.v==null || isNaN(t.v)){
-      return '<div class="tile na"><div class="lbl">'+t.l+'</div><div class="val na">N/A</div></div>';
+      return '<div class="tile na"><div class="lbl">'+t.l+'</div><div class="val na">N/A</div>'+(t.st==='info'?'':'<div class="why">Not checked: no value.</div>')+'</div>';
     }
     const rounded = Math.round(t.v*10)/10;
     const pct = Math.min(100, Math.round((t.v/t.max)*100));
@@ -804,16 +908,24 @@ function renderTiles(day, statuses){
       '<div class="lbl">'+t.l+'</div>'+
       '<div class="val">'+rounded+'<span class="unit-sm">'+t.u+'</span></div>'+
       '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+      (tileReason(t.k,t.st)?'<div class="why">'+tileReason(t.k,t.st)+'</div>':'')+
     '</div>';
   }).join('');
 }
 
 function renderBanner(call){
   const el = document.getElementById('bannerStatus');
-  el.textContent = call.text;
-  el.style.color = 'var(--'+call.cls+')';
-  document.getElementById('bannerSub').textContent = call.sub;
-  document.getElementById('bannerBox').style.borderLeftColor = 'var(--'+call.cls+')';
+  const unconfirmed = !inputsConfirmed;
+  const color = (unconfirmed || call.cls==='na') ? 'var(--muted)' : 'var(--'+call.cls+')';
+  el.textContent = unconfirmed ? 'UNCONFIRMED' : call.text;
+  el.style.color = color;
+  document.getElementById('bannerSub').textContent = unconfirmed
+    ? 'Canopy, KBDI, days since rain and fuel moisture still show sample values. Enter yours, then confirm to get a go or no-go call.'
+    : call.sub;
+  document.getElementById('bannerNote').textContent = unconfirmed ? ''
+    : 'This call covers weather and your fuel numbers only. It does not check smoke impacts, roads, or sensitive areas. Use the map below.';
+  document.getElementById('confirmBtn').style.display = unconfirmed ? '' : 'none';
+  document.getElementById('bannerBox').style.borderLeftColor = color;
 }
 
 function renderDayChips(){
@@ -821,7 +933,7 @@ function renderDayChips(){
   el.innerHTML = dayData.map((d,i)=>{
     const statuses = computeStatuses(d);
     const call = overallCall(statuses);
-    const dotCls = call.cls==='caution'?'c':call.cls==='nogo'?'n':'';
+    const dotCls = (!inputsConfirmed||call.cls==='na')?'u':call.cls==='caution'?'c':call.cls==='nogo'?'n':'';
     return '<div class="day '+(i===selectedDay?'sel':'')+' '+dotCls+'" data-i="'+i+'">'+
       '<div class="d">'+d.label+'</div><div class="dot"></div></div>';
   }).join('');
@@ -856,13 +968,24 @@ function initMap(){
   });
 }
 
+function clearCone(){
+  if(map && ssaLayer) map.removeLayer(ssaLayer);
+  if(map && critLayer) map.removeLayer(critLayer);
+  ssaLayer = critLayer = null;
+  document.getElementById('windTxt').textContent = '—';
+  document.getElementById('plumeTxt').textContent = '—';
+}
+
 function updateCone(day){
-  if(!day || day.windFrom==null) return;
+  clearCone();
+  renderMapLegend();
+  if(!day || day.windFrom==null){
+    document.getElementById('plumeTxt').textContent = 'unknown (no wind direction)';
+    return;
+  }
   if(!map) return; // map failed to load — weather/tiles still work, cone just isn't drawn
   const plumeBearing = (day.windFrom+180)%360;
   const r = currentRadii();
-  if(ssaLayer) map.removeLayer(ssaLayer);
-  if(critLayer) map.removeLayer(critLayer);
   ssaLayer = L.polygon(wedgePoints(currentLat,currentLng,plumeBearing,HALF_ANGLE,r.ssa,20),
     {color:'#C99A3E',weight:1,fillColor:'#C99A3E',fillOpacity:0.28}).addTo(map);
   critLayer = L.polygon(wedgePoints(currentLat,currentLng,plumeBearing,HALF_ANGLE,r.crit,20),
@@ -887,7 +1010,9 @@ function renderAll(){
   if(!dayData.length) return;
   const day = dayData[selectedDay];
   const statuses = computeStatuses(day);
-  const call = overallCall(statuses);
+  const call = overallCall(statuses, paramValueText(day));
+  document.body.classList.toggle('unconfirmed', !inputsConfirmed);
+  document.getElementById('scanTitle').textContent = '7-day scan, daytime '+fmtHour(WINDOW_START)+' to '+fmtHour(WINDOW_END);
   renderBanner(call);
   renderTiles(day, statuses);
   renderConditionsLine(day);
@@ -993,14 +1118,42 @@ function renderHourlyTable(dateKey){
   table.querySelector('tbody').innerHTML = hours.map(h=>hourlyRowHTML(dateKey,h)).join('');
 }
 
+// Wipes everything tied to the previously loaded point.
+function clearForecast(title, sub){
+  dayData = []; hourlyData = {}; currentOffice = null; selectedDay = 0;
+  const status = document.getElementById('bannerStatus');
+  status.textContent = title; status.style.color = 'var(--muted)';
+  document.getElementById('bannerBox').style.borderLeftColor = 'var(--muted)';
+  document.getElementById('bannerSub').textContent = sub;
+  document.getElementById('bannerNote').textContent = '';
+  document.getElementById('confirmBtn').style.display = 'none';
+  document.getElementById('fwfLink').style.display = 'none';
+  ['warnBox','tiles','days','conditionsLine','mapPrintInfo','tablePrintInfo','printWeekTable'].forEach(id=>document.getElementById(id).innerHTML='');
+  ['stamp','refreshTxt'].forEach(id=>document.getElementById(id).textContent='—');
+  ['hourlyTable','weeklyTable'].forEach(id=>{
+    const t = document.getElementById(id);
+    t.querySelector('thead').innerHTML=''; t.querySelector('tbody').innerHTML='';
+  });
+  clearCone();
+}
+
+let loadSeq = 0; // only the newest map click may update the page
 async function loadLocation(){
+  const seq = ++loadSeq;
+  const isCurrent = ()=>seq===loadSeq;
+  clearForecast('Loading forecast…', 'Fetching NWS fire weather data for this point.');
+  document.getElementById('locOffice').textContent = 'Loading nearest NWS office…';
   try{
-    const data = await fetchWeather(currentLat, currentLng);
+    const data = await fetchWeather(currentLat, currentLng, isCurrent);
+    if(!isCurrent()) return;
     dayData = data.days;
     hourlyData = data.hourly;
     currentOffice = data.office;
     selectedDay = 0;
-    setLive('ok', 'Live — NWS digital fire weather');
+    const issued = data.updateTime ? new Date(data.updateTime) : null;
+    setLive('ok', issued && !isNaN(issued)
+      ? 'NWS forecast updated '+issued.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})
+      : 'NWS digital fire weather (update time not reported)');
     const warnBox = document.getElementById('warnBox');
     warnBox.innerHTML = data.warnings.length
       ? '<div class="warn">'+data.warnings.join(' ')+'</div>' : '';
@@ -1014,18 +1167,11 @@ async function loadLocation(){
     }
     renderAll();
   }catch(err){
+    if(!isCurrent()) return;
+    clearForecast('No data', 'Could not load a forecast for this point.');
+    document.getElementById('locOffice').textContent = 'No forecast for this point';
     setLive('err','Fetch failed');
     document.getElementById('warnBox').innerHTML = '<div class="warn err">'+escapeHtml(err.message)+'</div>';
-    document.getElementById('bannerStatus').textContent = 'No data';
-    document.getElementById('bannerStatus').style.color = 'var(--muted)';
-    document.getElementById('bannerSub').textContent = 'Could not load a forecast for this point.';
-    document.getElementById('tiles').innerHTML='';
-    document.getElementById('days').innerHTML='';
-    hourlyData = {};
-    currentOffice = null;
-    document.getElementById('fwfLink').style.display = 'none';
-    document.getElementById('hourlyTable').querySelector('thead').innerHTML='';
-    document.getElementById('hourlyTable').querySelector('tbody').innerHTML='';
   }
 }
 
@@ -1061,7 +1207,11 @@ function setupPrintButtons(){
     const day = dayData[selectedDay];
     document.getElementById('mapPrintInfo').innerHTML = printInfoHTML(day);
     document.body.classList.add('printing-map');
-    if(map) map.invalidateSize();
+    if(map){
+      map.invalidateSize();
+      // Frame the whole smoke cone so it is not cut off on paper.
+      if(ssaLayer) map.fitBounds(ssaLayer.getBounds().extend(marker.getLatLng()), {padding:[20,20], animate:false});
+    }
     setTimeout(()=>window.print(), 400);
   });
   document.getElementById('printTableBtn').addEventListener('click', ()=>{
@@ -1078,7 +1228,11 @@ function setupPrintButtons(){
 }
 
 document.getElementById('locCoords').textContent = currentLat.toFixed(4)+', '+currentLng.toFixed(4);
-['canopy','kbdi','daysRain','ffm'].forEach(id=>document.getElementById(id).addEventListener('input', renderAll));
+['canopy','kbdi','daysRain','ffm'].forEach(id=>document.getElementById(id).addEventListener('input', ()=>{
+  inputsConfirmed = false; // any edit means the numbers need confirming again
+  renderAll();
+}));
+document.getElementById('confirmBtn').addEventListener('click', ()=>{ inputsConfirmed = true; renderAll(); });
 ['fuelType','ignitionMethod'].forEach(id=>document.getElementById(id).addEventListener('change', ()=>{ if(dayData.length) updateCone(dayData[selectedDay]); }));
 try{
   initMap();
