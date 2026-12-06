@@ -43,6 +43,10 @@
   .gpsbtn:disabled{opacity:.6;cursor:default;}
   .gpsmsg{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;max-width:520px;}
   .gpsmsg.err{color:var(--nogo);}
+  .offlinebox{background:var(--nogo-dim);border:2px solid var(--nogo);border-radius:2px;padding:12px 14px;margin-bottom:14px;}
+  .offlinebox .offtitle{font-family:var(--serif);font-size:20px;font-weight:700;color:var(--nogo);}
+  .offlinebox .offtext{font-size:14px;color:var(--text);margin-top:4px;}
+  .mapoffline{font-size:13px;color:var(--nogo);margin-bottom:8px;}
 
   .howto{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;list-style:none;
     background:var(--panel);border:1px solid var(--line);border-radius:2px;font-size:13.5px;}
@@ -395,6 +399,8 @@ let selectedDay = 0;
 // The go/no-go call stays "unconfirmed" until the user confirms their own canopy, KBDI,
 // days-since-rain and fine-fuel-moisture values (the page loads with sample values).
 let inputsConfirmed = false;
+// Phone app only: set while showing a saved forecast because the phone is offline.
+let offlineInfo = null;
 let currentOffice = null;
 let hourlyData = {};
 
@@ -928,7 +934,7 @@ function renderBanner(call){
   document.getElementById('bannerSub').textContent = unconfirmed
     ? 'Canopy, KBDI, days since rain and fuel moisture still show sample values. Enter yours, then confirm to get a go or no-go call.'
     : call.sub;
-  document.getElementById('bannerNote').textContent = unconfirmed ? ''
+  document.getElementById('bannerNote').textContent = (unconfirmed || call.noCall) ? ''
     : 'This call covers weather and your fuel numbers only. It does not check smoke impacts, roads, or sensitive areas. Use the map below.';
   document.getElementById('confirmBtn').style.display = unconfirmed ? '' : 'none';
   document.getElementById('bannerBox').style.borderLeftColor = color;
@@ -939,7 +945,7 @@ function renderDayChips(){
   el.innerHTML = dayData.map((d,i)=>{
     const statuses = computeStatuses(d);
     const call = overallCall(statuses);
-    const dotCls = (!inputsConfirmed||call.cls==='na')?'u':call.cls==='caution'?'c':call.cls==='nogo'?'n':'';
+    const dotCls = (!inputsConfirmed||call.cls==='na'||(offlineInfo&&offlineTooOld()))?'u':call.cls==='caution'?'c':call.cls==='nogo'?'n':'';
     return '<div class="day '+(i===selectedDay?'sel':'')+' '+dotCls+'" data-i="'+i+'">'+
       '<div class="d">'+d.label+'</div><div class="dot"></div></div>';
   }).join('');
@@ -1016,7 +1022,9 @@ function renderAll(){
   if(!dayData.length) return;
   const day = dayData[selectedDay];
   const statuses = computeStatuses(day);
-  const call = overallCall(statuses, paramValueText(day));
+  let call = overallCall(statuses, paramValueText(day));
+  if(offlineInfo) call = offlineCall(call);
+  if(IS_APP) renderOfflineUI();
   document.body.classList.toggle('unconfirmed', !inputsConfirmed);
   document.getElementById('scanTitle').textContent = '7-day scan, daytime '+fmtHour(WINDOW_START)+' to '+fmtHour(WINDOW_END);
   renderBanner(call);
@@ -1141,6 +1149,8 @@ function clearForecast(title, sub){
     t.querySelector('thead').innerHTML=''; t.querySelector('tbody').innerHTML='';
   });
   clearCone();
+  offlineInfo = null;
+  if(IS_APP) renderOfflineUI();
 }
 
 let loadSeq = 0; // only the newest map click may update the page
@@ -1149,6 +1159,9 @@ async function loadLocation(){
   const isCurrent = ()=>seq===loadSeq;
   clearForecast('Loading forecast…', 'Fetching NWS fire weather data for this point.');
   document.getElementById('locOffice').textContent = 'Loading nearest NWS office…';
+  // App only: with no connection, the phone's web cache can still answer NWS requests,
+  // which would show old data as if live. Use the labeled saved forecast instead.
+  if(IS_APP && navigator.onLine === false){ showOffline(); return; }
   try{
     const data = await fetchWeather(currentLat, currentLng, isCurrent);
     if(!isCurrent()) return;
@@ -1171,9 +1184,11 @@ async function loadLocation(){
     } else {
       fwfLink.style.display = 'none';
     }
+    if(IS_APP) saveForecast(data);
     renderAll();
   }catch(err){
     if(!isCurrent()) return;
+    if(IS_APP && isNetworkError(err)){ showOffline(); return; }
     clearForecast('No data', 'Could not load a forecast for this point.');
     document.getElementById('locOffice').textContent = 'No forecast for this point';
     setLive('err','Fetch failed');
@@ -1268,8 +1283,105 @@ async function useMyLocation(btn, msg){
   }
 }
 
+// Offline use: every forecast loaded online is saved on the phone. With no signal, the saved
+// one is shown, labeled with its age. Owner's rule: a go/no-go call is shown only if NWS
+// issued the saved forecast 6 hours ago or less; older (or unknown age) means no call.
+const OFFLINE_MAX_AGE_MS = 6*60*60*1000;
+const SAVE_KEY = 'planyourburn.lastForecast.v1';
+
+function saveForecast(data){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({lat:currentLat, lng:currentLng, savedAt:Date.now(), data})); }
+  catch(e){ console.warn('Could not save forecast for offline use', e); }
+}
+function readSavedForecast(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    return s && s.data && Array.isArray(s.data.days) && s.data.days.length ? s : null;
+  }catch(e){ return null; }
+}
+function isNetworkError(err){
+  return navigator.onLine === false || (err instanceof TypeError && /fetch|network|load failed/i.test(err.message||''));
+}
+function offlineAgeMs(){ return offlineInfo && offlineInfo.issued ? Math.max(0, Date.now()-offlineInfo.issued.getTime()) : Infinity; }
+function offlineTooOld(){ return !(offlineAgeMs() <= OFFLINE_MAX_AGE_MS); }
+function fmtAge(ms){
+  const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000);
+  return h ? h+' h '+m+' min' : m+' min';
+}
+function fmtIssued(d){ return d.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}); }
+function offlineAgeText(){
+  return offlineInfo.issued ? fmtAge(offlineAgeMs())+' ago ('+fmtIssued(offlineInfo.issued)+')' : 'at an unknown time';
+}
+
+function offlineCall(call){
+  if(!offlineTooOld()) return call;
+  return {cls:'na', text:'NO CALL', noCall:true, sub:'Offline: forecast too old, no call. The saved NWS forecast was issued '+offlineAgeText()+
+    '. A call needs a forecast issued within the last 6 hours. Connect to the internet, then tap Try again.'};
+}
+
+function showOffline(){
+  const saved = readSavedForecast();
+  const same = saved && Math.abs(saved.lat-currentLat) < 0.00005 && Math.abs(saved.lng-currentLng) < 0.00005;
+  if(!same){
+    clearForecast('OFFLINE', 'Offline, no forecast saved'+(saved ? ' for this burn site' : '')+'. Connect to the internet, then tap Try again.');
+    offlineInfo = {issued:null, noData:true};
+    document.getElementById('locOffice').textContent = 'Offline';
+    setLive('err','Offline');
+    renderOfflineUI();
+    return;
+  }
+  const d = saved.data;
+  dayData = d.days; hourlyData = d.hourly || {}; currentOffice = d.office; selectedDay = 0;
+  const issued = d.updateTime ? new Date(d.updateTime) : null;
+  offlineInfo = {issued: issued && !isNaN(issued) ? issued : null, savedAt: saved.savedAt};
+  document.getElementById('locOffice').textContent = 'Office '+d.office+(d.relLoc ? ' · near '+d.relLoc.city+', '+d.relLoc.state : '')+' (saved)';
+  setLive('err','Offline: showing saved NWS forecast');
+  document.getElementById('warnBox').innerHTML = d.warnings && d.warnings.length ? '<div class="warn">'+d.warnings.map(escapeHtml).join(' ')+'</div>' : '';
+  renderAll();
+}
+
+function renderOfflineUI(){
+  const box = document.getElementById('offlineBox'), mapMsg = document.getElementById('mapOfflineMsg');
+  if(!box) return;
+  box.hidden = mapMsg.hidden = !offlineInfo;
+  if(!offlineInfo) return;
+  const title = box.querySelector('.offtitle'), text = box.querySelector('.offtext');
+  if(offlineInfo.noData){
+    title.textContent = 'OFFLINE';
+    text.textContent = 'No saved forecast for this burn site.';
+  }else if(offlineTooOld()){
+    title.textContent = 'OFFLINE: FORECAST TOO OLD';
+    text.textContent = 'This saved NWS forecast was issued '+offlineAgeText()+'. It is more than 6 hours old, so no go/no-go call is shown.';
+  }else{
+    title.textContent = 'OFFLINE: OLD FORECAST';
+    text.textContent = 'This saved NWS forecast was issued '+offlineAgeText()+'. Confirm with a current forecast before burning.';
+  }
+}
+
 function setupAppFeatures(){
   if(!IS_APP) return;
+  // Offline warning above the banner, and a note above the map.
+  const box = document.createElement('div');
+  box.id = 'offlineBox'; box.className = 'offlinebox'; box.setAttribute('role','alert'); box.hidden = true;
+  box.innerHTML = '<div class="offtitle"></div><div class="offtext"></div><button type="button" id="retryBtn" class="gpsbtn">Try again</button>';
+  document.getElementById('bannerBox').before(box);
+  document.getElementById('retryBtn').addEventListener('click', ()=>loadLocation());
+  const mapMsg = document.createElement('div');
+  mapMsg.id = 'mapOfflineMsg'; mapMsg.className = 'mapoffline'; mapMsg.hidden = true;
+  mapMsg.textContent = 'Map unavailable offline. The smoke cone is still drawn, without the map underneath.';
+  document.getElementById('map').before(mapMsg);
+  // Re-check the forecast's age every minute, so the 6-hour rule holds while the app stays open.
+  setInterval(()=>{ if(offlineInfo && !offlineInfo.noData && dayData.length) renderAll(); }, 60000);
+  // When the connection comes back, fetch a fresh forecast automatically.
+  window.addEventListener('online', ()=>{ if(offlineInfo) loadLocation(); });
+  // Reopen at the last burn site that had a forecast saved.
+  const saved = readSavedForecast();
+  if(saved){
+    currentLat = saved.lat; currentLng = saved.lng;
+    if(marker) marker.setLatLng([currentLat,currentLng]);
+    if(map) map.setView([currentLat,currentLng], map.getZoom());
+    document.getElementById('locCoords').textContent = currentLat.toFixed(4)+', '+currentLng.toFixed(4);
+  }
   const loc = document.querySelector('header.top .loc');
   const btn = document.createElement('button');
   btn.type = 'button'; btn.id = 'gpsBtn'; btn.className = 'gpsbtn'; btn.textContent = 'Use my location';

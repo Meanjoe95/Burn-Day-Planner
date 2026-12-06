@@ -20,6 +20,8 @@ export async function mockNetwork(page, opts = {}) {
   await page.route(/cdnjs\.cloudflare\.com\/.*leaflet\.min\.css/, (r) => r.fulfill({ body: LEAFLET_CSS, contentType: 'text/css' }));
   await page.route(/server\.arcgisonline\.com/, (r) => r.fulfill({ body: BLANK_PNG, contentType: 'image/png' }));
   await page.route(/api\.weather\.gov\/(points|gridpoints)\//, async (route) => {
+    // opts.isOffline(): when true, NWS requests fail like they do with no signal.
+    if (opts.isOffline && opts.isOffline()) return route.abort('internetdisconnected');
     const url = route.request().url();
     const kind = url.includes('/points/') ? 'points' : 'grid';
     let body, delayMs = 0, status = 200;
