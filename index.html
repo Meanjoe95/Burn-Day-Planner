@@ -1186,6 +1186,7 @@ async function loadLocation(){
     }
     if(IS_APP) saveForecast(data);
     renderAll();
+    if(IS_APP) console.info('PlanYourBurn loaded: '+document.getElementById('locOffice').textContent+' | '+document.getElementById('liveTag').textContent);
   }catch(err){
     if(!isCurrent()) return;
     if(IS_APP && isNetworkError(err)){ showOffline(); return; }

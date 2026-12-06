@@ -1,0 +1,89 @@
+# Plan Your Burn: build and test the iPhone app on a GitHub-hosted Mac.
+# Runs the browser tests, builds the app for the iOS Simulator, launches it with a fake GPS
+# location, checks that a live NWS forecast loads, and saves screenshots and the app log.
+name: iOS build and test
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'app/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Browser tests (website and app copy)
+        run: |
+          npx playwright install chromium
+          npm test
+
+      - name: Use Xcode 26 (required by Apple and Capacitor 8)
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then echo "No Xcode 26 on this runner:"; ls /Applications | grep -i xcode; exit 1; fi
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+
+      - name: Copy the app page into the iOS project
+        run: npx cap sync ios
+
+      - name: Pick an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
+          print(next(x["udid"] for x in d[ios[-1]] if x["name"].startswith("iPhone")))')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$UDID"
+
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO build | tail -30
+          test -d build-ios/Build/Products/Debug-iphonesimulator/App.app
+
+      - name: Launch on the simulator and check a live forecast loads
+        run: |
+          mkdir -p shots
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build-ios/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl privacy "$UDID" grant location com.meanjoe95.planyourburn
+          xcrun simctl location "$UDID" set 30.4383,-84.2807
+          xcrun simctl launch --console-pty "$UDID" com.meanjoe95.planyourburn > shots/app-console.log 2>&1 &
+          for i in $(seq 1 60); do grep -q "PlanYourBurn loaded:" shots/app-console.log && break; sleep 2; done
+          sleep 3
+          xcrun simctl io "$UDID" screenshot shots/ios-simulator.png
+          tail -40 shots/app-console.log
+          grep "PlanYourBurn loaded: Office [A-Z][A-Z][A-Z]" shots/app-console.log
+
+      - name: Save screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-results
+          path: |
+            app/shots/
+            app/test-results/
+          if-no-files-found: ignore

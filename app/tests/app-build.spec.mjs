@@ -14,6 +14,19 @@ test('app copy is the website page with only the Leaflet tags swapped', () => {
   expect(app === expected, 'www/index.html differs from the website beyond the Leaflet tags').toBe(true);
 });
 
+test('status log line: written inside the app only (used by the iPhone cloud test)', async ({ page }, info) => {
+  const logs = [];
+  page.on('console', (m) => logs.push(m.text()));
+  const inApp = info.project.name === 'app';
+  if (inApp) await page.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, Plugins: {} }; });
+  await mockNetwork(page);
+  await openPlanner(page);
+  const line = logs.find((l) => l.startsWith('PlanYourBurn loaded:'));
+  if (inApp) expect(line).toBe('PlanYourBurn loaded: Office TBW · near Testville, FL | NWS forecast updated ' +
+    new Date('2026-12-07T11:00:00+00:00').toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }));
+  else expect(line).toBeUndefined();
+});
+
 test('app loads the map library from its own files, not the internet', async ({ page }, info) => {
   test.skip(info.project.name !== 'app', 'app copy only');
   const cdnRequests = [];
