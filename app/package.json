@@ -1,0 +1,14 @@
+{
+  "name": "plan-your-burn",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plan Your Burn: iPhone and Android app wrapping the Burn Day Planner page",
+  "type": "module",
+  "scripts": {
+    "test:web": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "leaflet": "^1.9.4"
+  }
+}
