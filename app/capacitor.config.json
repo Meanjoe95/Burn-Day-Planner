@@ -1,5 +1,8 @@
 {
   "appId": "com.meanjoe95.planyourburn",
   "appName": "Plan Your Burn",
-  "webDir": "www"
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always"
+  }
 }
