@@ -301,7 +301,7 @@
     <div class="windline"><span>Transport wind (daily low): <b id="windTxt">—</b></span><span>Smoke plume heads toward <b id="plumeTxt">—</b></span></div>
     <div class="map-legend" id="mapLegend"></div>
     <div class="zonenote">Critical zone: the closest ring, where smoke impact is most likely. Smoke-sensitive zone: the wider ring to check for roads, homes, and other places smoke could cause trouble. Ring sizes are planning estimates.</div>
-    <div class="fuelnote">This is a planning estimate based on general fire behavior principles, not the official FDACS Simple Smoke Screening Tool's calculation. Always cross-check with that tool, VSmoke-Web, or a test fire.</div>
+    <div class="fuelnote">This is a planning estimate based on general fire behavior principles, not an official smoke screening tool's calculation. Always cross-check with an official smoke screening tool, VSmoke-Web, or a test fire.</div>
   </div>
 
   <div class="panel weeklyPanel">
@@ -336,7 +336,7 @@
   <div class="spotlink">
     <a href="https://spot.weather.gov/new-request" target="_blank" rel="noopener">Request a Spot Weather Forecast →</a>
     <a href="#" id="fwfLink" target="_blank" rel="noopener" style="display:none;">Fire Weather Forecast (FWF) text product for this location →</a>
-    <a href="https://www.fdacs.gov/Forest-Wildfire/Wildland-Fire/Prescribed-Fire/Prescribed-Fire-Tools-and-Information" target="_blank" rel="noopener">FDACS Prescribed Fire Tools and Information →</a>
+    <a href="https://www.fdacs.gov/Forest-Wildfire/Wildland-Fire/Prescribed-Fire/Prescribed-Fire-Tools-and-Information" target="_blank" rel="noopener">Prescribed Fire Tools and Information →</a>
   </div>
 
 </div>
@@ -380,7 +380,7 @@ function renderMapLegend(){
   document.getElementById('mapLegend').innerHTML =
     '<span><i style="background:#C15B4E"></i>Critical zone \u00b7 '+r.crit.toFixed(1)+' mi</span>'+
     '<span><i style="background:#C99A3E"></i>Smoke-sensitive zone \u00b7 '+r.ssa.toFixed(1)+' mi</span>'+
-    '<span><i style="background:#F2E9D8;border:1px solid #6B6548"></i>Forest boundary</span>';
+    '<span><i style="background:#F2E9D8;border:1px solid #6B6548"></i>State Forest</span>';
 }
 const WINDOW_START = 9, WINDOW_END = 18;
 let currentLat = 29.2897, currentLng = -82.5356;
@@ -615,8 +615,8 @@ function statusTemp(v, canopy){ if(isMissing(v)) return null; const max = canopy
 function statusRH(v){ if(isMissing(v)) return null; return v<20?'nogo':v<=30?'caution':'go'; }
 function statusFFM(v){ if(isMissing(v)) return null; return v<6?'nogo':'go'; }
 // KBDI 401-500: the guideline states a rainfall-recency condition for this band ("10 days
-// maximum since adequate rainfall") but never labels it "District/Center Manager can
-// approve" the way it explicitly does for 501-600 and every other manager-approval tier.
+// maximum since adequate rainfall") but never labels it "manager can approve" the
+// way it explicitly does for 501-600 and every other manager-approval tier.
 // Meeting that condition is this band's version of No Restriction, not an approval case;
 // failing it (no stated fallback) is Outside Guidelines.
 function statusKBDI(v, daysRain){ if(isMissing(v)) return null; if(v<=400) return 'go'; if(v<=500) return isMissing(daysRain)?null:(daysRain<=10?'go':'nogo'); if(v<=600) return 'caution'; return 'nogo'; }
@@ -657,9 +657,9 @@ function overallCall(statuses, names){
   const missing = Object.keys(statuses).filter(k=>statuses[k]===null && k!=='lvori').map(k=>PARAM_LABELS[k]||k);
   if(missing.length && nogoCount<=2) return {cls:'na', text:'INCOMPLETE', sub:'No go or no-go call. Missing: '+missing.join(', ')+'.'+(nogoCount?' Already outside guidelines: '+nogoList+'.':'')+(cautionCount?' Needs approval: '+cautionList+'.':'')};
   const noLvori = statuses.lvori===null ? ' LVORI was not checked.' : '';
-  if(nogoCount>2) return {cls:'nogo', text:'NO-GO', sub:nogoCount+' parameters outside guidelines ('+nogoList+'). That exceeds the 2-parameter maximum. Regional Deputy Chief approval required.'+(missing.length?' Some data is also missing: '+missing.join(', ')+'.':'')+noLvori};
-  if(nogoCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:nogoCount+' parameter(s) outside guidelines ('+nogoList+'), within the 2-parameter max'+(cautionCount?', plus '+cautionCount+' needing approval ('+cautionList+')':'')+'. District/Center Manager approval required.'+noLvori};
-  if(cautionCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:cautionCount+' parameter(s) in the Manager Approval range ('+cautionList+'). District/Center Manager approval required.'+noLvori};
+  if(nogoCount>2) return {cls:'nogo', text:'NO-GO', sub:nogoCount+' parameters outside guidelines ('+nogoList+'). That exceeds the 2-parameter maximum. Higher-level approval required.'+(missing.length?' Some data is also missing: '+missing.join(', ')+'.':'')+noLvori};
+  if(nogoCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:nogoCount+' parameter(s) outside guidelines ('+nogoList+'), within the 2-parameter max'+(cautionCount?', plus '+cautionCount+' needing approval ('+cautionList+')':'')+'. Manager approval required.'+noLvori};
+  if(cautionCount>=1) return {cls:'caution', text:'CONDITIONAL GO', sub:cautionCount+' parameter(s) in the Manager Approval range ('+cautionList+'). Manager approval required.'+noLvori};
   return {cls:'go', text:'GO', sub:'All checked parameters within prescription.'+noLvori};
 }
 
@@ -958,7 +958,7 @@ function initMap(){
   satellite.addTo(map);
   roadLabels.addTo(map);
   boundary.addTo(map);
-  L.control.layers({'Satellite':satellite,'Topographic':streets}, {'Road labels':roadLabels, 'Forest boundary':boundary}, {position:'topright'}).addTo(map);
+  L.control.layers({'Satellite':satellite,'Topographic':streets}, {'Road labels':roadLabels, 'State Forest':boundary}, {position:'topright'}).addTo(map);
   marker = L.marker([currentLat,currentLng],{icon:L.divIcon({className:'',html:'<div style="width:12px;height:12px;border-radius:50%;background:#E7EEEA;border:2px solid #10160F;"></div>',iconSize:[12,12]})}).addTo(map);
   map.on('click', e=>{
     currentLat = e.latlng.lat; currentLng = e.latlng.lng;

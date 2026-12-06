@@ -48,7 +48,7 @@ test('CONDITIONAL GO when a value needs approval (humidity 25%)', async ({ page 
   await confirm(page);
   await expect(banner(page)).toHaveText('CONDITIONAL GO');
   await expect(bannerSub(page)).toContainText('1 parameter(s) in the Manager Approval range (humidity 25%)');
-  await expect(bannerSub(page)).toContainText('District/Center Manager approval required');
+  await expect(bannerSub(page)).toContainText('). Manager approval required.');
 });
 
 test('CONDITIONAL GO when one value is outside guidelines (transport wind 6 mph)', async ({ page }) => {
@@ -56,7 +56,7 @@ test('CONDITIONAL GO when one value is outside guidelines (transport wind 6 mph)
   await openPlanner(page);
   await confirm(page);
   await expect(banner(page)).toHaveText('CONDITIONAL GO');
-  await expect(bannerSub(page)).toContainText('1 parameter(s) outside guidelines (transport wind 6 mph), within the 2-parameter max');
+  await expect(bannerSub(page)).toContainText('1 parameter(s) outside guidelines (transport wind 6 mph), within the 2-parameter max. Manager approval required.');
   await expect(page.locator('.tile.nogo')).toHaveCount(1);
 });
 
@@ -66,7 +66,7 @@ test('NO-GO when three values are outside guidelines', async ({ page }) => {
   await confirm(page);
   await expect(banner(page)).toHaveText('NO-GO');
   await expect(bannerSub(page)).toContainText('3 parameters outside guidelines (transport wind 6 mph, mixing height 1500 ft, dispersion index 15)');
-  await expect(bannerSub(page)).toContainText('Regional Deputy Chief approval required');
+  await expect(bannerSub(page)).toContainText('That exceeds the 2-parameter maximum. Higher-level approval required.');
   await expect(page.locator('#days .day.n')).toHaveCount(7);
 });
 
@@ -161,10 +161,16 @@ test('real recorded NWS data renders without errors', async ({ page }) => {
   await expect(page.locator('#weeklyTable tbody tr')).toHaveCount(20);
 });
 
-test('page text: agency links and labels as they are today', async ({ page }) => {
+test('page text: no agency names; tools link and State Forest labels', async ({ page }) => {
   await mockNetwork(page);
   await openPlanner(page);
-  await expect(page.locator('.spotlink a').nth(2)).toHaveText('FDACS Prescribed Fire Tools and Information →');
+  const html = await page.content();
+  for (const banned of ['FDACS', 'Florida Forest Service', 'Deputy Chief', 'District/Center', 'Forest boundary']) {
+    expect(html, `page still contains "${banned}"`).not.toContain(banned);
+  }
+  await expect(page.locator('.spotlink a').nth(2)).toHaveText('Prescribed Fire Tools and Information →');
   await expect(page.locator('.spotlink a').nth(2)).toHaveAttribute('href', 'https://www.fdacs.gov/Forest-Wildfire/Wildland-Fire/Prescribed-Fire/Prescribed-Fire-Tools-and-Information');
-  await expect(page.locator('#mapLegend')).toContainText('Forest boundary');
+  await expect(page.locator('.fuelnote')).toHaveText("This is a planning estimate based on general fire behavior principles, not an official smoke screening tool's calculation. Always cross-check with an official smoke screening tool, VSmoke-Web, or a test fire.");
+  await expect(page.locator('#mapLegend')).toContainText('State Forest');
+  await expect(page.locator('.leaflet-control-layers-overlays')).toContainText('State Forest');
 });
