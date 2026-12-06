@@ -5,10 +5,18 @@
   "description": "Plan Your Burn: iPhone and Android app wrapping the Burn Day Planner page",
   "type": "module",
   "scripts": {
-    "test:web": "playwright test"
+    "build:www": "node scripts/build-www.mjs",
+    "test": "npm run build:www && playwright test",
+    "test:web": "playwright test --project=website"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@playwright/test": "^1.65.2",
-    "leaflet": "^1.9.4"
+    "leaflet": "1.9.4"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
   }
 }
