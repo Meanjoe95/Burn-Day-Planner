@@ -37,6 +37,12 @@
   .loc{font-family:var(--serif);font-size:18px;color:var(--text);font-variant-numeric:lining-nums;}
   .loc .sub{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:3px;}
   .stamp{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right;}
+  /* Phone app only (added by setupAppFeatures; never shown on the website) */
+  .gpsbtn{margin-top:8px;font-family:var(--sans);font-size:14px;background:var(--panel);color:var(--text);
+    border:1px solid var(--line);padding:8px 12px;border-radius:2px;cursor:pointer;}
+  .gpsbtn:disabled{opacity:.6;cursor:default;}
+  .gpsmsg{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;max-width:520px;}
+  .gpsmsg.err{color:var(--nogo);}
 
   .howto{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;list-style:none;
     background:var(--panel);border:1px solid var(--line);border-radius:2px;font-size:13.5px;}
@@ -1227,6 +1233,53 @@ function setupPrintButtons(){
   });
 }
 
+// ---- Phone app only (Plan Your Burn). The website never runs any of this: IS_APP is
+// true only inside the installed iPhone/Android app, where Capacitor provides window.Capacitor.
+const IS_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+function setBurnSite(lat, lng){
+  currentLat = lat; currentLng = lng;
+  if(marker) marker.setLatLng([lat,lng]);
+  if(map) map.setView([lat,lng], map.getZoom());
+  document.getElementById('locCoords').textContent = lat.toFixed(4)+', '+lng.toFixed(4);
+  loadLocation();
+}
+
+async function useMyLocation(btn, msg){
+  const geo = window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
+  const say = (text, isErr) => { msg.textContent = text; msg.classList.toggle('err', !!isErr); };
+  if(!geo){ say('Location is not available in this version of the app. Tap the map to set the burn site.', true); return; }
+  btn.disabled = true;
+  say('Finding your location…');
+  try{
+    let perm = await geo.checkPermissions();
+    if(perm.location !== 'granted') perm = await geo.requestPermissions({permissions:['location']});
+    if(perm.location !== 'granted'){
+      say('Location permission was not given. To use this button, allow location for Plan Your Burn in your phone settings. You can also tap the map to set the burn site.', true);
+      return;
+    }
+    const pos = await geo.getCurrentPosition({enableHighAccuracy:true, timeout:20000, maximumAge:0});
+    say('Burn site set to your location (accurate to about '+Math.round(pos.coords.accuracy)+' m).');
+    setBurnSite(pos.coords.latitude, pos.coords.longitude);
+  }catch(e){
+    say('Could not get your location ('+(e && e.message ? e.message : 'unknown error')+'). Check that location is turned on, or tap the map to set the burn site.', true);
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function setupAppFeatures(){
+  if(!IS_APP) return;
+  const loc = document.querySelector('header.top .loc');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'gpsBtn'; btn.className = 'gpsbtn'; btn.textContent = 'Use my location';
+  const msg = document.createElement('div');
+  msg.id = 'gpsMsg'; msg.className = 'gpsmsg'; msg.setAttribute('role','status');
+  loc.appendChild(btn); loc.appendChild(msg);
+  btn.addEventListener('click', ()=>useMyLocation(btn, msg));
+  document.querySelector('.howto li').lastChild.textContent = 'Tap the map or use your location to set your burn site';
+}
+
 document.getElementById('locCoords').textContent = currentLat.toFixed(4)+', '+currentLng.toFixed(4);
 ['canopy','kbdi','daysRain','ffm'].forEach(id=>document.getElementById(id).addEventListener('input', ()=>{
   inputsConfirmed = false; // any edit means the numbers need confirming again
@@ -1241,6 +1294,7 @@ try{
   document.getElementById('map').innerHTML = '<div style="padding:16px;color:var(--muted);font-family:var(--sans);font-size:13px;">Map failed to load (this needs an internet connection to cdnjs.cloudflare.com and a map tile provider). Weather data and the go/no-go call below still work normally.</div>';
 }
 setupPrintButtons();
+setupAppFeatures();
 loadLocation();
 </script>
 </body>
